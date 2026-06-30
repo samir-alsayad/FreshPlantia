@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreshPlantia</title>
+  <style>
+    :root {
+      --bg: #f4f8f3;
+      --surface: #fbfdf9;
+      --surface-soft: #eef5ee;
+      --ink: #0d2119;
+      --muted: #66736c;
+      --line: #ccd9cf;
+      --line-soft: #e2eae4;
+      --green: #2f9e55;
+      --green-dark: #16723c;
+      --green-soft: #d9f4df;
+      --amber: #d98b2b;
+      --amber-soft: #f8e4cb;
+      --red: #c2413b;
+      --red-soft: #f7d9d6;
+      --shadow: 0 24px 70px rgba(20, 45, 30, 0.12);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(47, 158, 85, 0.08), transparent 30rem),
+        linear-gradient(180deg, #f7faf6 0%, var(--bg) 100%);
+      color: var(--ink);
+      font-family: var(--sans);
+      letter-spacing: 0;
+    }
+
+    button, input, select { font: inherit; }
+    button { border: 0; cursor: pointer; }
+
+    .page {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 42px 0 56px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      color: var(--green-dark);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 4.8rem);
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 540px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 1.02rem;
+      line-height: 1.5;
+    }
+
+    .status-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(47, 158, 85, 0.13);
+    }
+
+    .pill.warning .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(217, 139, 43, 0.16); }
+    .pill.danger .dot { background: var(--red); box-shadow: 0 0 0 4px rgba(194, 65, 59, 0.14); }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--ink);
+      background: #fff;
+      font-weight: 750;
+      font-size: 0.9rem;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: var(--green); }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:hover { background: var(--green-dark); color: #fff; }
+    .btn-soft { background: var(--green-soft); color: var(--green-dark); }
+    .btn-ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+    .btn-danger { background: var(--red-soft); color: var(--red); }
+    .btn-small { min-height: 34px; padding: 0 11px; border-radius: 8px; font-size: 0.78rem; }
+
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 12px 36px rgba(20, 45, 30, 0.06);
+    }
+    .banner.visible { display: flex; }
+    .banner-alert { border-color: #efb1ac; background: #fff7f6; color: var(--red); }
+    .banner-pending { border-color: #c8dfcc; background: #f3fbf4; color: var(--green-dark); }
+
+    .browser-shell {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .browser-bar {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.92rem;
+    }
+
+    .traffic { display: flex; gap: 8px; }
+    .traffic span {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #d5ddd8;
+      border: 1px solid #c9d5cc;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+      padding: 28px;
+    }
+
+    .plant-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .plant-card {
+      min-height: 300px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .plant-card:hover { transform: translateY(-2px); border-color: #abc8b2; }
+    .plant-card.active-sensor { border-color: #b9d9bf; }
+
+    .plant-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .plant-title {
+      font-size: 1.5rem;
+      line-height: 1.05;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .sensor-tag, .state-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sensor-tag.connected, .state-tag.good { background: var(--green-soft); color: var(--green-dark); }
+    .state-tag.warn { background: var(--amber-soft); color: #9a5a14; }
+    .state-tag.danger { background: var(--red-soft); color: var(--red); }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px 24px;
+    }
+
+    .metric {
+      margin-bottom: 18px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .bar {
+      height: 12px;
+      border-radius: 999px;
+      background: #edf3ef;
+      overflow: hidden;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+    .bar > span.warn { background: var(--amber); }
+    .bar > span.danger { background: var(--red); }
+
+    .card-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 8px 0 18px;
+    }
+
+    .mini {
+      min-height: 74px;
+      padding: 11px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line-soft);
+    }
+    .mini .label {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    .mini .value {
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .plant-card-alert {
+      margin-top: auto;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--red);
+      border-radius: 8px;
+      background: #fff7f6;
+      color: var(--red);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .plant-card-footer {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .system-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 20px;
+    }
+
+    .system-card.dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #eaf3ed;
+    }
+
+    .system-card h2 {
+      color: var(--green-dark);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .system-card.dark h2 { color: #6ede91; }
+    .formula {
+      font-family: var(--mono);
+      color: #dfe8e2;
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+    .formula strong { color: #34c269; font-weight: 500; }
+    .side-note {
+      border-left: 2px solid var(--green);
+      padding-left: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      min-height: 300px;
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.62);
+      padding: 32px;
+    }
+
+    .panel {
+      display: none;
+      margin: 0 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 20px;
+      box-shadow: 0 12px 36px rgba(20, 45, 30, 0.06);
+    }
+    .panel.open { display: block; }
+    .panel h2 {
+      color: var(--green-dark);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    .field input, .field select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47, 158, 85, 0.12); }
+    .field small { display: block; margin-top: 6px; color: var(--muted); font-size: 0.76rem; line-height: 1.35; }
+    .panel-actions { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .panel-msg { display: none; margin-top: 12px; color: var(--green-dark); font-weight: 750; }
+
+    .vacation-result {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      line-height: 1.9;
+    }
+    .vacation-result strong { color: var(--ink); }
+
+    .wet-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      background: rgba(13, 33, 25, 0.45);
+      padding: 18px;
+    }
+    .wet-modal-backdrop.open { display: flex; }
+    .wet-modal {
+      width: min(460px, 100%);
+      max-height: 74vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .wet-modal h3 {
+      color: var(--green-dark);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .wet-entry {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line-soft);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .wet-entry:last-child { border-bottom: 0; }
+    .wet-cause-system { color: var(--green-dark); }
+    .wet-cause-extern { color: #2364aa; }
+    .wet-modal-close { margin-top: 16px; }
+
+    @media (max-width: 900px) {
+      .topline { align-items: flex-start; flex-direction: column; }
+      .status-strip { justify-content: flex-start; }
+      .dashboard { grid-template-columns: 1fr; padding: 18px; }
+      .browser-bar { height: auto; min-height: 58px; flex-wrap: wrap; padding: 14px 18px; }
+      .plant-card { min-height: 330px; }
+    }
+
+    @media (max-width: 560px) {
+      .page { width: min(100vw - 20px, 1180px); padding-top: 24px; }
+      .action-row .btn { flex: 1 1 calc(50% - 8px); }
+      .plant-grid { grid-template-columns: 1fr; }
+      .card-meta { grid-template-columns: 1fr; }
+      h1 { font-size: 2.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="topline">
+      <div>
+        <h1>Fresh<span style="color: var(--green);">Plantia</span></h1>
+      </div>
+      <div class="status-strip">
+        <span class="pill" id="live-pill"><span class="dot"></span>Live</span>
+        <span class="pill warning" id="demo-badge" style="display:none"><span class="dot"></span>Demo-Modus</span>
+        <span class="pill" id="plant-count-pill"><span class="dot"></span>0 Pflanzen</span>
+      </div>
+    </section>
+
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="openPanel('panel-add-plant')">+ Pflanze</button>
+      <button class="btn" onclick="openPanel('panel-config')">Einstellungen</button>
+      <button class="btn" onclick="openPanel('panel-vacation')">Urlaubsrechner</button>
+    </div>
+
+    <div id="alert-banner" class="banner banner-alert">
+      <span id="alert-text"></span>
+      <button class="btn btn-small btn-danger" onclick="dismissAlerts()">Schließen</button>
+    </div>
+
+    <div id="pending-banner" class="banner banner-pending">
+      <span>Bewässerung bereit - bitte bestätigen</span>
+      <button class="btn btn-small btn-primary" onclick="confirmIrrigation()">Jetzt bewässern</button>
+    </div>
+
+    <section id="panel-add-plant" class="panel">
+      <h2>Neue Pflanze</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Name</label>
+          <input type="text" id="new-plant-name" placeholder="z.B. Monstera">
+        </div>
+        <div class="field">
+          <label>Feuchte-Schwellwert</label>
+          <input type="number" id="new-plant-moisture" value="300">
+          <small>Unter diesem Sensorwert gilt die Erde als trocken.</small>
+        </div>
+        <div class="field">
+          <label>Bewässerungsintervall</label>
+          <input type="number" id="new-plant-interval" value="24" min="1">
+          <small>Stunden zwischen zwei automatischen Bewässerungen.</small>
+        </div>
+        <div class="field">
+          <label>Wassermenge</label>
+          <input type="number" id="new-plant-pump" value="50">
+          <small>ml pro Zyklus.</small>
+        </div>
+        <div class="field">
+          <label>Tankvolumen</label>
+          <input type="number" id="new-plant-tank" placeholder="z.B. 1000">
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button id="plant-submit" class="btn btn-primary" onclick="createPlant()">Anlegen</button>
+        <button class="btn btn-ghost" onclick="closePanels()">Abbrechen</button>
+      </div>
+      <div id="add-plant-msg" class="panel-msg"></div>
+    </section>
+
+    <section id="panel-config" class="panel">
+      <h2>Systemeinstellungen</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Demo-Modus</label>
+          <select id="cfg-demo">
+            <option value="false" {{ 'selected' if not config.demo_mode else '' }}>Aus</option>
+            <option value="true"  {{ 'selected' if config.demo_mode else '' }}>An</option>
+          </select>
+          <small>Bewässerung wird erst nach manueller Bestätigung ausgelöst.</small>
+        </div>
+        <div class="field">
+          <label>Pumpenleistung</label>
+          <input type="number" id="cfg-pump-ml-per-second" value="{{ config.pump_ml_per_second }}">
+          <small>ml pro Sekunde.</small>
+        </div>
+        <div class="field">
+          <label>Messintervall</label>
+          <input type="number" id="cfg-interval" value="{{ config.measure_interval_ms }}">
+          <small>Millisekunden zwischen Messungen.</small>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" onclick="saveConfig()">Speichern</button>
+        <button class="btn btn-danger" onclick="resetTank()">Tank auffüllen</button>
+      </div>
+      <div id="config-msg" class="panel-msg"></div>
+    </section>
+
+    <section id="panel-vacation" class="panel">
+      <h2>Urlaubsrechner</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Abwesenheitsdauer</label>
+          <input type="number" id="vacation-days" value="7" min="1">
+          <small>Tage ohne manuelle Kontrolle.</small>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" onclick="calcVacation()">Berechnen</button>
+      </div>
+      <div id="vacation-result" class="vacation-result"></div>
+    </section>
+
+    <section class="browser-shell">
+      <div class="dashboard">
+        <div class="plant-grid" id="plant-grid">
+          <div class="empty-state">Keine Pflanzen angelegt. Klick auf "+ Pflanze".</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <div class="wet-modal-backdrop" id="wet-modal-backdrop" onclick="closeWetModal(event)">
+    <div class="wet-modal">
+      <h3>Nassphasen-Verlauf</h3>
+      <div id="wet-modal-list"></div>
+      <div class="wet-modal-close">
+        <button class="btn btn-ghost" onclick="document.getElementById('wet-modal-backdrop').classList.remove('open')">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cfg = {{ config | tojson }};
+    let _plants = [];
+    let _status = {};
+
+    function closePanels() {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
+      resetPlantForm();
+    }
+
+    function openPanel(id) {
+      const panel = document.getElementById(id);
+      const wasOpen = panel.classList.contains("open");
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
+      if (!wasOpen) panel.classList.add("open");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      }[ch]));
+    }
+
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function percent(value, max) {
+      if (typeof value !== "number" || !isFinite(value) || !max) return 0;
+      return clamp(Math.round((value / max) * 100), 0, 100);
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/status");
+        _status = await res.json();
+      } catch {
+        document.getElementById("live-pill").classList.add("danger");
+        return;
+      }
+
+      document.getElementById("live-pill").classList.remove("danger");
+      document.getElementById("demo-badge").style.display = _status.demo_mode ? "inline-flex" : "none";
+      document.getElementById("pending-banner").classList.toggle("visible", !!_status.pending_irrigation);
+
+      if (_status.alerts && _status.alerts.length > 0) {
+        document.getElementById("alert-text").textContent = _status.alerts[0].message;
+        document.getElementById("alert-banner").classList.add("visible");
+      }
+
+      renderCards();
+    }
+
+    async function loadPlants() {
+      try {
+        const res = await fetch("/api/plants");
+        _plants = await res.json();
+      } catch { return; }
+      document.getElementById("plant-count-pill").innerHTML = `<span class="dot"></span>${_plants.length} ${_plants.length === 1 ? "Pflanze" : "Pflanzen"}`;
+      renderCards();
+    }
+
+    function renderCards() {
+      const grid = document.getElementById("plant-grid");
+      if (_plants.length === 0) {
+        grid.innerHTML = '<div class="empty-state">Keine Pflanzen angelegt. Klick auf "+ Pflanze".</div>';
+        return;
+      }
+
+      grid.innerHTML = _plants.map(plant => {
+        // --- DEMO_HEALTHY: nur für Präsentations-Screenshot. Im echten Betrieb false! ---
+        const DEMO_HEALTHY = false;
+
+        const threshold = Number(plant.moisture_threshold || 480);
+        const tankVolume = Number(plant.tank_volume_ml || 1000);
+
+        const isActive = DEMO_HEALTHY ? true : !!plant.active;
+        const moisture = DEMO_HEALTHY ? (threshold + 70) : (isActive ? (_status.moisture ?? null) : null);
+        const tankRem = DEMO_HEALTHY ? tankVolume : (isActive ? (_status.tank_remaining_ml ?? null) : null);
+
+        const soilDry = !DEMO_HEALTHY && isActive && typeof moisture === "number" && moisture < threshold;
+        const tankLow = !DEMO_HEALTHY && isActive && (_status.tank_low ?? false);
+        const soilPct = isActive && typeof moisture === "number" ? percent(moisture, Math.max(600, threshold || 600)) : 0;
+        const tankPct = isActive && typeof tankRem === "number" ? percent(tankRem, tankVolume) : 0;
+
+        const lastWatered = (!DEMO_HEALTHY && isActive) ? (_status.last_watered_at ?? null) : null;
+        let nextAllowedStr = "Jetzt möglich";
+        if (lastWatered) {
+          const last = new Date(lastWatered);
+          const nextMs = last.getTime() + plant.watering_interval_hours * 3600 * 1000;
+          const diffMin = Math.round((nextMs - Date.now()) / 60000);
+          nextAllowedStr = diffMin > 0
+            ? `in ${diffMin < 60 ? diffMin + " Min." : Math.round(diffMin / 60) + " Std."}`
+            : "Jetzt möglich";
+        }
+
+        const wetPhase = (!DEMO_HEALTHY && isActive && _status.last_wet_phase)
+          ? new Date(_status.last_wet_phase.timestamp).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })
+          : "Noch keine";
+
+        const plantAlerts = DEMO_HEALTHY ? [] : (_status.alerts || []).filter(a => a.plant_id === plant.id);
+        const alertHtml = plantAlerts.length > 0
+          ? plantAlerts.map(a => `<div class="plant-card-alert">${escapeHtml(a.message).replace(/^\[.*?\]\s*/, "")}</div>`).join("")
+          : "";
+
+        return `
+          <article class="plant-card ${isActive ? "active-sensor" : ""}">
+            <div class="plant-card-header">
+              <h2 class="plant-title">${escapeHtml(plant.name)}</h2>
+              <span class="sensor-tag ${isActive ? "connected" : ""}">${isActive ? "Aktiv" : "Kein Sensor"}</span>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric">
+                <div class="metric-row">
+                  <span>Bodenfeuchte</span>
+                  <strong class="metric-value">${isActive && typeof moisture === "number" ? moisture + " raw" : "-"}</strong>
+                </div>
+                <div class="bar"><span class="${soilDry ? "warn" : ""}" style="width:${soilPct}%"></span></div>
+              </div>
+
+              <div class="metric">
+                <div class="metric-row">
+                  <span>Tank</span>
+                  <strong class="metric-value">${isActive && typeof tankRem === "number" ? tankRem + " ml" : "-"}</strong>
+                </div>
+                <div class="bar"><span class="${tankLow ? "danger" : ""}" style="width:${tankPct}%"></span></div>
+              </div>
+            </div>
+
+            <div class="card-meta">
+              <div class="mini">
+                <div class="label">Status</div>
+                <div class="value"><span class="state-tag ${soilDry || tankLow ? "warn" : "good"}">${isActive ? (tankLow ? "Tank leer" : soilDry ? "Trocken" : "Feucht") : "Inaktiv"}</span></div>
+              </div>
+              <div class="mini">
+                <div class="label">Nächste Bew.</div>
+                <div class="value">${isActive ? escapeHtml(nextAllowedStr) : "-"}</div>
+              </div>
+              <div class="mini" ${isActive ? `style="cursor:pointer" onclick="openWetModal(${plant.id})"` : ""}>
+                <div class="label">Nassphase</div>
+                <div class="value">${escapeHtml(wetPhase)}</div>
+              </div>
+              <div class="mini">
+                <div class="label">Regel</div>
+                <div class="value">${plant.watering_interval_hours}h / ${plant.pump_ml_per_cycle} ml</div>
+              </div>
+            </div>
+
+            ${alertHtml}
+
+            <div class="plant-card-footer">
+              ${isActive
+                ? `<button class="btn btn-small btn-primary" onclick="triggerPump()">Pumpe starten</button>`
+                : `<button class="btn btn-small btn-soft" onclick="activatePlant(${plant.id})">Aktivieren</button>`}
+              <button class="btn btn-small btn-ghost" onclick="editPlant(${plant.id})">Bearbeiten</button>
+              <button class="btn btn-small btn-ghost" onclick="deletePlant(${plant.id})">Löschen</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function activatePlant(id) {
+      await fetch(`/api/plants/${id}/activate`, { method: "POST" });
+      await loadPlants();
+      await refresh();
+    }
+
+    async function deletePlant(id) {
+      await fetch(`/api/plants/${id}`, { method: "DELETE" });
+      await loadPlants();
+      await refresh();
+    }
+
+    function resetPlantForm() {
+      document.getElementById("new-plant-name").value = "";
+      document.getElementById("new-plant-moisture").value = "300";
+      document.getElementById("new-plant-interval").value = "24";
+      document.getElementById("new-plant-pump").value = "50";
+      document.getElementById("new-plant-tank").value = "";
+      const btn = document.getElementById("plant-submit");
+      btn.textContent = "Anlegen";
+      btn.onclick = createPlant;
+    }
+
+    function editPlant(id) {
+      const plant = _plants.find(p => p.id === id);
+      if (!plant) return;
+      document.getElementById("new-plant-name").value = plant.name;
+      document.getElementById("new-plant-moisture").value = plant.moisture_threshold;
+      document.getElementById("new-plant-interval").value = plant.watering_interval_hours;
+      document.getElementById("new-plant-pump").value = plant.pump_ml_per_cycle;
+      document.getElementById("new-plant-tank").value = plant.tank_volume_ml;
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
+      document.getElementById("panel-add-plant").classList.add("open");
+
+      const btn = document.getElementById("plant-submit");
+      btn.textContent = "Speichern";
+      btn.onclick = async () => {
+        await fetch(`/api/plants/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(readPlantForm())
+        });
+        resetPlantForm();
+        closePanels();
+        await loadPlants();
+        await refresh();
+      };
+    }
+
+    function readPlantForm() {
+      return {
+        name: document.getElementById("new-plant-name").value.trim(),
+        moisture_threshold: parseInt(document.getElementById("new-plant-moisture").value),
+        watering_interval_hours: parseInt(document.getElementById("new-plant-interval").value),
+        pump_ml_per_cycle: parseInt(document.getElementById("new-plant-pump").value),
+        tank_volume_ml: parseInt(document.getElementById("new-plant-tank").value)
+      };
+    }
+
+    async function createPlant() {
+      const payload = readPlantForm();
+      if (!payload.name) { showMsg("add-plant-msg", "Name erforderlich"); return; }
+      if (!payload.tank_volume_ml) { showMsg("add-plant-msg", "Tankvolumen erforderlich"); return; }
+      await fetch("/api/plants", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      showMsg("add-plant-msg", "Pflanze angelegt.");
+      resetPlantForm();
+      await loadPlants();
+      await refresh();
+    }
+
+    async function triggerPump() {
+      await fetch("/api/pump", { method: "POST" });
+      setTimeout(refresh, 500);
+    }
+
+    async function confirmIrrigation() {
+      await fetch("/api/confirm", { method: "POST" });
+      document.getElementById("pending-banner").classList.remove("visible");
+      setTimeout(refresh, 500);
+    }
+
+    async function dismissAlerts() {
+      await fetch("/api/alerts/seen", { method: "POST" });
+      document.getElementById("alert-banner").classList.remove("visible");
+    }
+
+    async function saveConfig() {
+      const payload = {
+        demo_mode: document.getElementById("cfg-demo").value === "true",
+        pump_ml_per_second: parseFloat(document.getElementById("cfg-pump-ml-per-second").value),
+        measure_interval_ms: parseInt(document.getElementById("cfg-interval").value)
+      };
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      Object.assign(cfg, payload);
+      showMsg("config-msg", "Gespeichert.");
+      await refresh();
+    }
+
+    async function resetTank() {
+      await fetch("/api/tank/reset", { method: "POST" });
+      showMsg("config-msg", "Tank zurückgesetzt.");
+      setTimeout(refresh, 300);
+    }
+
+    async function calcVacation() {
+      const days = parseInt(document.getElementById("vacation-days").value);
+      const res = await fetch("/api/vacation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days })
+      });
+      const data = await res.json();
+      const el = document.getElementById("vacation-result");
+      el.style.display = "block";
+      if (data.error) { el.textContent = data.error; return; }
+      el.innerHTML = `
+        Abwesenheit: <strong>${data.days} Tage</strong><br>
+        Bewässerungen pro Tag: <strong>${data.cycles_per_day}</strong><br>
+        Gesamte Bewässerungen: <strong>${data.total_cycles}</strong><br>
+        Geschätzter Wasserbedarf: <strong>${data.total_ml} ml (${data.total_liters} l)</strong>
+      `;
+    }
+
+    function showMsg(id, text) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.style.display = "block";
+      setTimeout(() => el.style.display = "none", 2500);
+    }
+
+    async function openWetModal(plantId) {
+      const res = await fetch(`/api/plants/${plantId}/wet-phases`);
+      const data = await res.json();
+      const list = document.getElementById("wet-modal-list");
+      if (data.length === 0) {
+        list.innerHTML = '<div style="color:#66736c; font-size:0.9rem">Noch keine Nassphasen erfasst.</div>';
+      } else {
+        list.innerHTML = data.map(p => `
+          <div class="wet-entry">
+            <span>${new Date(p.timestamp).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</span>
+            <span class="${p.cause === "system" ? "wet-cause-system" : "wet-cause-extern"}">
+              ${p.cause === "system" ? "System gegossen" : "Extern befeuchtet"}
+            </span>
+          </div>
+        `).join("");
+      }
+      document.getElementById("wet-modal-backdrop").classList.add("open");
+    }
+
+    function closeWetModal(e) {
+      if (e.target === document.getElementById("wet-modal-backdrop"))
+        document.getElementById("wet-modal-backdrop").classList.remove("open");
+    }
+
+    loadPlants();
+    refresh();
+    setInterval(refresh, 2000);
+    setInterval(loadPlants, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "connection": "serial",
+  "serial_port": "/dev/cu.usbmodem21401",
+  "mqtt_broker": "localhost",
+  "mqtt_port": 1883,
+  "measure_interval_ms": 500,
+  "demo_mode": false,
+  "simulation": false,
+  "pump_ml_per_second": 10,
+  "tank_cycles_used": 4,
+  "tank_remaining_ml": 800
+}
