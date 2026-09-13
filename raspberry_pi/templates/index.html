@@ -729,7 +729,7 @@
         const moisture = DEMO_HEALTHY ? (threshold + 70) : (isActive ? (_status.moisture ?? null) : null);
         const tankRem = DEMO_HEALTHY ? tankVolume : (isActive ? (_status.tank_remaining_ml ?? null) : null);
 
-        const soilDry = !DEMO_HEALTHY && isActive && typeof moisture === "number" && moisture < threshold;
+        const soilDry = !DEMO_HEALTHY && isActive && typeof moisture === "number" && moisture > threshold;
         const tankLow = !DEMO_HEALTHY && isActive && (_status.tank_low ?? false);
         const soilPct = isActive && typeof moisture === "number" ? percent(moisture, Math.max(600, threshold || 600)) : 0;
         const tankPct = isActive && typeof tankRem === "number" ? percent(tankRem, tankVolume) : 0;

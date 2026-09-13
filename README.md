@@ -2,9 +2,9 @@
 
 # 🌱 FreshPlantia
 
-**Intelligentes, cyber-physisches Pflanzenbewässerungssystem**
+**Aus zwei analogen Feuchtesensoren entsteht eine verlässliche Bewässerungslogik.**
 
-Arduino misst, Raspberry Pi entscheidet, das Dashboard zeigt alles auf einen Blick — Zimmerpflanzen bewässern sich selbst, bedarfsgerecht und ohne Cloud.
+Arduino misst, Raspberry Pi ordnet Ereignisse ein, das Dashboard macht Entscheidungen sichtbar — bedarfsgerechte Pflanzenbewässerung ohne Cloud.
 
 `Arduino (C++)` · `Raspberry Pi` · `Python / Flask` · `SQLite` · `Serial & MQTT`
 
@@ -12,34 +12,23 @@ Arduino misst, Raspberry Pi entscheidet, das Dashboard zeigt alles auf einen Bli
 
 ---
 
-## Was ist FreshPlantia?
+## Aus zwei Sensoren wird eine verlässliche Bewässerungsentscheidung
 
-FreshPlantia ist ein **cyber-physisches System (CPS)**: Hardware und Software bilden einen geschlossenen Regelkreis. Ein **Arduino Uno** misst die Bodenfeuchte und den Tankstand und steuert die Pumpe. Ein **Raspberry Pi** wertet die Werte aus, entscheidet nach einer mehrstufigen Logik, *wann* gegossen wird, speichert die Historie und stellt ein **Live-Web-Dashboard** bereit — erreichbar von Handy, Tablet oder PC im selben Netzwerk.
+FreshPlantia entstand als Schulprojekt mit begrenzten technischen Ressourcen. Statt teurer Füllstandstechnik oder einer großen Sensorausstattung nutzt der Prototyp zwei kapazitive Feuchtigkeitssensoren: einen für die Erde und einen im Tank. Beide liefern analoge Rohwerte. Die eigentliche Leistung des Systems ist, aus diesen einfachen Signalen die **relevanten Ereignisse** abzuleiten und daraus zuverlässig zu handeln.
 
-Das Ziel: Pflanzen in Schulen, Büros und Wohnungen vertrocknen nicht mehr und werden nicht übergossen — **ganz ohne Internet-Zwang**.
+FreshPlantia versucht also nicht, aus einem einzelnen Rohwert exakt zu erraten, wie viel Wasser eine Pflanze gerade braucht. Es beantwortet die Fragen, die für die Steuerung wirklich zählen:
 
-> **Das Resultat:** Einmal einrichten — danach füllst du nur noch den Tank nach, wenn das System dich dazu auffordert. Den Rest (messen, mitrechnen, entscheiden, warnen, gießen) übernimmt FreshPlantia.
+- **Wann war die Erde zuletzt nachweislich nass?** Ab einer eigenen oder extern erkannten Nassphase startet die festgelegte Wartezeit neu.
+- **Ist diese Wartezeit abgelaufen und die Erde jetzt trocken?** Erst dann kommt automatische Bewässerung überhaupt infrage.
+- **Ist zusätzliches Wasser im Topf angekommen?** Das kann manuelles Gießen, Regen oder eine andere Ursache sein; entscheidend ist die Zustandsänderung, nicht ihre Ursache.
+- **Wurde der Tank nach einer Leerphase wieder aufgefüllt?** Dann setzt das System seine bekannte Tankkapazität als Ausgangspunkt und rechnet den Verbrauch über eigene Gießzyklen fort.
+
+> **Die Idee:** Wenige, verfügbare Bauteile werden nicht als Einschränkung behandelt. Durch eine klare Zustands- und Ereignislogik entsteht daraus ein System, das unnötiges Gießen verhindert, den Tankverbrauch nachvollziehbar hält und ohne Cloud funktioniert.
 
 <div align="center">
 <img src="assets/screenshots/dashboard.png" width="800" alt="FreshPlantia Dashboard">
 <br><em>Das Live-Dashboard: Pflanzenstatus, Tankstand, Bewässerungslogik und Urlaubsplanung.</em>
 </div>
-
----
-
-## Mein Anteil am Projekt
-
-FreshPlantia entstand als **Teamprojekt (4 Personen)** im Lernfeld *Cyber-physische Systeme*, mit aufgeteilten Rollen (Technik, Gehäuse/Design, Business, Dokumentation).
-
-Mein Verantwortungsbereich war die **gesamte technische Umsetzung** — von der Hardware-Ansteuerung bis zur Weboberfläche:
-
-- **Arduino-Firmware** in C++ (Sensorik, Pumpen-/Servo-Steuerung)
-- **Kommunikationsprotokoll** Arduino ↔ Pi — per **USB-Seriell (JSON)** und alternativ per **MQTT** (Ethernet Shield)
-- **Steuerlogik** auf dem Raspberry Pi (mehrstufige Bewässerungsentscheidung, Trockenlaufschutz, Nassphasen-Erkennung)
-- **Flask-Web-Dashboard** inkl. REST-API
-- **SQLite-Datenbank** (Messungen, Pflanzenprofile, Alarme, Historie)
-
-Der gesamte Code in diesem Repository (`arduino/` und `raspberry_pi/`) stammt von mir.
 
 ---
 
@@ -57,43 +46,43 @@ Der gesamte Code in diesem Repository (`arduino/` und `raspberry_pi/`) stammt vo
                                           Handy / Tablet / PC (Browser)
 ```
 
-1. **Messen** — Der Arduino liest alle 500 ms Bodenfeuchte + Tankstand und sendet sie als JSON (`{"moisture":546,"tank":600,"pump":false}`).
+1. **Messen** — Der Arduino liest alle 500 ms Bodenfeuchte + Tankstand und sendet die Rohwerte als JSON (`{"erde":650,"tank":300,"pump":false}`).
 2. **Entscheiden** — Der Pi prüft eine **3-stufige Logik**, bevor er gießt:
-   - Ist das **Bewässerungsintervall** seit dem letzten Gießen abgelaufen?
-   - Ist die **Erde wirklich trocken** (`moisture < Schwellwert`)?
+   - Ist die festgelegte **Wartezeit seit der letzten Nassphase** abgelaufen?
+   - Ist die **Erde jetzt wirklich trocken** (`erde > Schwellwert`)?
    - Ist **Wasser im Tank** (sonst Trockenlaufschutz + Alarm)?
 3. **Handeln** — Sind alle Bedingungen erfüllt, sendet der Pi `PUMP_ON`, der Arduino aktiviert die Pumpe für die berechnete Dauer (`ml pro Zyklus ÷ ml pro Sekunde`). *Im Prototyp wird die Pumpe durch einen Servo dargestellt.*
 4. **Anzeigen** — Das Dashboard aktualisiert sich alle 2 s: Ampelstatus, Tank-Restmenge, Alarme und Bewässerungs-Historie.
 
 ---
 
-## Technische Highlights — die Logik dahinter
+## Die Logik dahinter
 
-Der spannende Teil steckt nicht in der Verkabelung, sondern in der **Steuerlogik** auf dem Raspberry Pi ([`raspberry_pi/controller.py`](raspberry_pi/controller.py)). Sie macht aus billigen Sensoren ein System, das *mitdenkt*:
+Der zentrale Teil sitzt in der **Steuerlogik** auf dem Raspberry Pi ([`raspberry_pi/controller.py`](raspberry_pi/controller.py)). Sie macht aus den verfügbaren Sensoren ein System, das nicht nur misst, sondern Zustände über die Zeit einordnet:
 
 #### Der Wasserstand wird **berechnet, nicht gemessen**
-Ein Füllstandsensor wäre teuer und fehleranfällig. Stattdessen liefert ein simpler Sensor nur **eine binäre Info** — *Wasser da / nicht da*. Die tatsächliche Restmenge führt das System **buchhalterisch**:
+Ein Füllstandsensor wäre teuer und fehleranfällig. Stattdessen liefert ein einfacher Feuchtesensor einen **analogen Rohwert**, aus dem FreshPlantia den logischen Zustand *Wasser da / nicht da* ableitet. Die tatsächliche Restmenge führt das System als nachvollziehbare Schätzung **buchhalterisch**:
 
 ```
 Restmenge (ml) = Tankvolumen − (verbrauchte Gießzyklen × ml pro Zyklus)
 ```
 
-Ein 2-€-Sensor liefert so eine **millilitergenaue Anzeige**. Meldet der Sensor nach einer Leerphase wieder Wasser, erkennt das System ein **Nachfüllen automatisch** und setzt den Zähler zurück.
+Nach einer erkannten Leerphase signalisiert wieder vorhandenes Wasser das **Nachfüllen**. Das System setzt den Zähler zurück und rechnet ab der festgelegten Tankkapazität weiter. Es misst also keinen exakten Füllstand in Millilitern, sondern führt einen klar dokumentierten Verbrauchsstand.
 
-#### Das System unterscheidet *„ich war's"* von *„jemand anderes war's"*
+#### Das System unterscheidet *„ich war's"* von *„zusätzliches Wasser ist angekommen"*
 Steigt die Bodenfeuchte (trocken → feucht), prüft die Logik: **Habe ich gerade selbst gepumpt** (innerhalb der letzten 60 s)? 
 - **Ja** → die Nassphase war *systemverursacht*.
-- **Nein** → jemand hat von Hand gegossen oder es hat geregnet. Die Phase wird als **`extern`** markiert — und der nächste Gießzyklus **entfällt automatisch**, weil der Boden ja schon feucht ist.
+- **Nein** → Wasser ist von außen hinzugekommen, zum Beispiel durch manuelles Gießen oder Regen. Die Ursache muss das System nicht genauer kennen. Die Phase wird als **`extern`** markiert und das eingestellte Bewässerungsintervall beginnt neu.
 
-→ *Das System gießt nie doppelt, nur weil ein Mensch ihm zuvorgekommen ist.*
+→ *Das System gießt nicht doppelt: Nach externem Wasser wartet es erst wieder das vollständige eingestellte Intervall ab.*
 
 #### Wirkungskontrolle statt blindem Vertrauen
 Nach jedem Pumpvorgang **beobachtet** das System, ob die Feuchte wirklich steigt. Bleibt der Boden 30 s nach dem Gießen weiterhin trocken, schließt es daraus: *Pumpe lief, aber es kam kein Wasser an → Tank vermutlich leer* — und löst einen **gezielten Alarm** aus. Die Pumpe wird also überwacht, nicht nur angesteuert.
 
-#### Mehrstufige Gießentscheidung statt stumpfem Timer
+#### Mindestwartezeit plus trockene Erde statt stumpfem Timer
 Gegossen wird **nur**, wenn **alle drei** Bedingungen gleichzeitig erfüllt sind:
-1. Das **Bewässerungsintervall** seit dem letzten Gießen ist abgelaufen,
-2. die Erde ist **wirklich trocken** (Messwert unter Schwellwert),
+1. Die festgelegte **Wartezeit seit der letzten Nassphase** ist abgelaufen,
+2. die Erde ist **wirklich trocken** (Messwert über Schwellwert),
 3. **Wasser ist im Tank** (sonst Sperre + Alarm — Trockenlaufschutz).
 
 #### Entprellte Nassphasen
@@ -150,6 +139,22 @@ Funktionsfähig und so präsentiert ist die **gesamte Elektronik und Software**:
 ### Konzept: Doppeltopf-Prinzip
 
 Als mechanischer Staunässeschutz war ein **Doppeltopf** vorgesehen: Innentopf über einem Luftspalt, überschüssiges Wasser fällt zurück in den Tank — die Wurzeln stehen nie im Wasser. Dieser Teil blieb **Konzept** (nicht 3D-gedruckt); der Aufbau funktioniert aber auch mit normalem Topf und externem Tank. Querschnitt des Konzepts: [`docs/A6_doppeltopf_querschnitt.svg`](docs/A6_doppeltopf_querschnitt.svg).
+
+---
+
+## Mein Anteil am Projekt
+
+FreshPlantia entstand als **Teamprojekt (4 Personen)** im Lernfeld *Cyber-physische Systeme*, mit aufgeteilten Rollen für Technik, Gehäuse/Design, Business und Dokumentation.
+
+Mein Verantwortungsbereich war die **gesamte technische Umsetzung** — von der Hardware-Ansteuerung bis zur Weboberfläche:
+
+- **Arduino-Firmware** in C++ für Sensorik und Pumpen-/Servo-Steuerung
+- **Kommunikationsprotokoll** Arduino ↔ Pi per **USB-Seriell (JSON)** sowie alternativ per **MQTT** mit Ethernet Shield
+- **Steuerlogik** auf dem Raspberry Pi: Bewässerungsentscheidung, Trockenlaufschutz, Nassphasen- und Nachfüll-Erkennung
+- **Flask-Web-Dashboard** inklusive REST-API
+- **SQLite-Datenbank** für Messungen, Pflanzenprofile, Alarme und Historie
+
+Der gesamte Code in diesem Repository (`arduino/` und `raspberry_pi/`) stammt von mir.
 
 ---
 

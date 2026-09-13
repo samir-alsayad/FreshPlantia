@@ -96,7 +96,7 @@ PUMP_OFF\n
 | Wert | Bereich | Bedeutung |
 |---|---|---|
 | `moisture` | 0–1023 | > 500 = trocken, < 500 = feucht |
-| `tank` | 0–1023 | > 400 = fast leer (Warnung), < 400 = OK |
+| `tank` | 0–1023 | < 500 = Wasser vorhanden, > 500 = fast leer (Warnung) |
 | `pump` | bool | Pumpenstatus zum Zeitpunkt der Messung |
 
 ---
@@ -109,9 +109,9 @@ PUMP_OFF\n
 |---|---|---|---|---|
 | HX711 + Wägezelle | hoch | ~15 € | ±1 g (Milliliter) | nein |
 | Ultraschall HC-SR04 | mittel | ~3 € | ±1 cm | nein |
-| **Zweiter Feuchte-Sensor** | **minimal** | **0 €** | binär (leer/OK) | ✅ |
+| **Zweiter Feuchte-Sensor** | **minimal** | **0 €** | analoger Rohwert, logisch leer/OK | ✅ |
 
-**Begründung:** Für den Prototyp reicht die Information „Tank fast leer / Tank OK". Ein zweiter kapazitiver Sensor wird auf ca. 20 % Tankhöhe montiert — ist er trocken, gilt der Tank als fast leer und die Pumpe wird gesperrt.
+**Begründung:** Der Sensor liefert einen analogen Rohwert. Für den Prototyp wird daraus nur der robuste Zustand „Tank fast leer / Tank OK" abgeleitet. Ein zweiter kapazitiver Sensor wird auf ca. 20 % Tankhöhe montiert — ist er trocken, gilt der Tank als fast leer und die Pumpe wird gesperrt.
 
 ---
 
@@ -135,7 +135,7 @@ Alle Schwellwerte und Zeitwerte sind ohne Neustart im Dashboard änderbar:
 | Parameter | Bedeutung | Standard |
 |---|---|---|
 | `moisture_threshold` | Bodenfeuchte: > Wert = trocken | 500 |
-| `tank_low_threshold` | Tank: > Wert = fast leer | 400 |
+| `tank_low_threshold` | Tank: > Wert = fast leer | 500 |
 | `dry_duration_seconds` | Trockenzeit bis Pumpe startet | 300 |
 | `pump_duration_seconds` | Pumpdauer pro Zyklus | 3 |
 | `measure_interval_ms` | Messrate Arduino | 500 |

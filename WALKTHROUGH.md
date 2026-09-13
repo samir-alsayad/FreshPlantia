@@ -35,7 +35,7 @@ Sensorwert:   200 ──────── 500 ──────── 800
                             └── moisture_threshold
 ```
 
-**Logik:** Ist `moisture < moisture_threshold` → Erde gilt als trocken.
+**Logik:** Ist `moisture > moisture_threshold` → Erde gilt als trocken.
 
 **Empfehlung:**
 - Erst messen, dann setzen
@@ -88,13 +88,13 @@ Beispiel:   50 ml / 10 ml/s = 5 Sekunden
 
 ## 5. Tank — Wann ist er fast leer?
 
-Tank-Sensor schwellwert ist fest bei `500` (Rohwert).
+Tank-Sensor-Schwellwert ist standardmäßig `500` (Rohwert) und kann in `config.json` kalibriert werden.
 
 ```
 Tank-Sensor im Tank auf ~20% Höhe montiert:
 
-Wasser steht ÜBER dem Sensor  →  Wert > 500  →  Tank OK
-Wasser steht UNTER dem Sensor →  Wert < 500  →  Tank fast leer → WARNUNG
+Wasser steht ÜBER dem Sensor  →  Wert < 500  →  Tank OK
+Wasser steht UNTER dem Sensor →  Wert > 500  →  Tank fast leer → WARNUNG
 ```
 
 **Was passiert bei Warnung:**

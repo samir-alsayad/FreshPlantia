@@ -128,9 +128,11 @@ def _check_and_act(moisture: int, tank_raw: int, cfg: dict):
     interval_hours    = plant.get("watering_interval_hours", 24)
     pump_duration     = _get_pump_duration(plant, cfg)
     last_watered_at   = plant.get("last_watered_at")
-    tank_thr          = 500  # Sensor: hoher Wert = kein Wasser
+    # Standard für kapazitive Sensoren: niedriger Rohwert = nass / Wasser.
+    # Der Wert wird beim Aufbau mit den tatsächlichen Sensoren kalibriert.
+    tank_thr          = cfg.get("tank_low_threshold", 500)
 
-    tank_has_water = tank_raw > tank_thr
+    tank_has_water = tank_raw < tank_thr
     demo_mode      = cfg.get("demo_mode", False)
 
     with _lock:
@@ -145,7 +147,7 @@ def _check_and_act(moisture: int, tank_raw: int, cfg: dict):
     tank_remaining = get_tank_remaining_ml(plant)
     tank_low       = not tank_has_water or tank_remaining <= 0
 
-    soil_dry = moisture < moisture_thr
+    soil_dry = moisture > moisture_thr
 
     with _lock:
         was_dry                      = _latest["_was_soil_dry"]
@@ -180,11 +182,20 @@ def _check_and_act(moisture: int, tank_raw: int, cfg: dict):
 
         if _can_register_wet_phase(plant["id"]):
             save_wet_phase(plant["id"], cause)
+            # Externes Wasser (z. B. manuelles Gießen oder Regen) zählt für
+            # die Bewässerungsplanung wie ein Gießereignis: Das Intervall
+            # beginnt neu, ohne einen Pumpzyklus oder Tankverbrauch zu buchen.
+            if cause == "extern":
+                now_iso = now.isoformat()
+                update_last_watered(plant["id"], now_iso)
+                last_watered_at = now_iso
             phases = get_wet_phases(plant["id"], limit=1)
             with _lock:
                 _latest["last_wet_phase"]           = phases[0] if phases else None
                 _latest["_pump_validation_pending"]  = False
                 _latest["external_moisture_detected"] = (cause == "extern")
+                if cause == "extern":
+                    _latest["last_watered_at"] = last_watered_at
             logging.info(f"Nassphase registriert: {cause}")
 
     # Pumpe lief, aber Boden bleibt trocken → Tank leer

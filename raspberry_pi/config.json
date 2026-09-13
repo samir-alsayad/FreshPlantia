@@ -7,6 +7,7 @@
   "demo_mode": false,
   "simulation": false,
   "pump_ml_per_second": 10,
+  "tank_low_threshold": 500,
   "tank_cycles_used": 4,
   "tank_remaining_ml": 800
 }
