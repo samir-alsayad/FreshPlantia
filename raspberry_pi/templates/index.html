@@ -142,6 +142,8 @@
     .btn-ghost { background: transparent; border-color: var(--line); color: var(--muted); }
     .btn-danger { background: var(--red-soft); color: var(--red); }
     .btn-small { min-height: 34px; padding: 0 11px; border-radius: 8px; font-size: 0.78rem; }
+    .btn:disabled { cursor: not-allowed; opacity: 0.76; transform: none; }
+    .btn:disabled:hover { transform: none; border-color: transparent; }
 
     .banner {
       display: none;
@@ -557,7 +559,7 @@
         <div class="field">
           <label>Feuchte-Schwellwert</label>
           <input type="number" id="new-plant-moisture" value="300">
-          <small>Unter diesem Sensorwert gilt die Erde als trocken.</small>
+          <small>Über diesem Sensorwert gilt die Erde als trocken.</small>
         </div>
         <div class="field">
           <label>Bewässerungsintervall</label>
@@ -649,6 +651,42 @@
     const cfg = {{ config | tojson }};
     let _plants = [];
     let _status = {};
+    const PRESENTATION_SCENARIOS = [
+      {
+        moisture: 280,
+        tankRemainingMl: 920,
+        status: "Bewässerung läuft",
+        statusClass: "good",
+        next: "Bewässerung aktiv",
+        lastWater: "System gießt gerade",
+        action: "Pumpe läuft",
+        actionClass: "btn-primary",
+        actionDisabled: true
+      },
+      {
+        moisture: 640,
+        tankRemainingMl: 0,
+        status: "Tank leer",
+        statusClass: "danger",
+        next: "Gesperrt",
+        lastWater: "System gegossen · heute 08:15",
+        alert: "Tank leer – bitte nachfüllen.",
+        action: "Pumpe gesperrt",
+        actionClass: "btn-danger",
+        actionDisabled: true
+      },
+      {
+        moisture: 330,
+        tankRemainingMl: 680,
+        status: "Feucht",
+        statusClass: "good",
+        next: "in 70 Std.",
+        lastWater: "Extern befeuchtet · heute 10:32",
+        action: "Intervall aktiv",
+        actionClass: "btn-soft",
+        actionDisabled: true
+      }
+    ];
 
     function closePanels() {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("open"));
@@ -681,6 +719,19 @@
       return clamp(Math.round((value / max) * 100), 0, 100);
     }
 
+    function updateAlertBanner() {
+      const presentationAlert = _status.demo_mode && _plants.length > 1
+        ? PRESENTATION_SCENARIOS[1].alert
+        : null;
+      const alert = presentationAlert || _status.alerts?.[0]?.message;
+      if (alert) {
+        document.getElementById("alert-text").textContent = alert;
+        document.getElementById("alert-banner").classList.add("visible");
+      } else {
+        document.getElementById("alert-banner").classList.remove("visible");
+      }
+    }
+
     async function refresh() {
       try {
         const res = await fetch("/api/status");
@@ -694,10 +745,7 @@
       document.getElementById("demo-badge").style.display = _status.demo_mode ? "inline-flex" : "none";
       document.getElementById("pending-banner").classList.toggle("visible", !!_status.pending_irrigation);
 
-      if (_status.alerts && _status.alerts.length > 0) {
-        document.getElementById("alert-text").textContent = _status.alerts[0].message;
-        document.getElementById("alert-banner").classList.add("visible");
-      }
+      updateAlertBanner();
 
       renderCards();
     }
@@ -708,6 +756,7 @@
         _plants = await res.json();
       } catch { return; }
       document.getElementById("plant-count-pill").innerHTML = `<span class="dot"></span>${_plants.length} ${_plants.length === 1 ? "Pflanze" : "Pflanzen"}`;
+      updateAlertBanner();
       renderCards();
     }
 
@@ -718,25 +767,24 @@
         return;
       }
 
-      grid.innerHTML = _plants.map(plant => {
-        // --- DEMO_HEALTHY: nur für Präsentations-Screenshot. Im echten Betrieb false! ---
-        const DEMO_HEALTHY = false;
-
+      grid.innerHTML = _plants.map((plant, index) => {
+        const scenario = _status.demo_mode ? PRESENTATION_SCENARIOS[index % PRESENTATION_SCENARIOS.length] : null;
         const threshold = Number(plant.moisture_threshold || 480);
         const tankVolume = Number(plant.tank_volume_ml || 1000);
+        const isActive = scenario ? true : !!plant.active;
+        const moisture = scenario ? scenario.moisture : (isActive ? (_status.moisture ?? null) : null);
+        const tankRem = scenario ? scenario.tankRemainingMl : (isActive ? (_status.tank_remaining_ml ?? null) : null);
 
-        const isActive = DEMO_HEALTHY ? true : !!plant.active;
-        const moisture = DEMO_HEALTHY ? (threshold + 70) : (isActive ? (_status.moisture ?? null) : null);
-        const tankRem = DEMO_HEALTHY ? tankVolume : (isActive ? (_status.tank_remaining_ml ?? null) : null);
-
-        const soilDry = !DEMO_HEALTHY && isActive && typeof moisture === "number" && moisture > threshold;
-        const tankLow = !DEMO_HEALTHY && isActive && (_status.tank_low ?? false);
+        const soilDry = !scenario && isActive && typeof moisture === "number" && moisture > threshold;
+        const tankLow = scenario ? scenario.tankRemainingMl <= 0 : (isActive && (_status.tank_low ?? false));
         const soilPct = isActive && typeof moisture === "number" ? percent(moisture, Math.max(600, threshold || 600)) : 0;
         const tankPct = isActive && typeof tankRem === "number" ? percent(tankRem, tankVolume) : 0;
 
-        const lastWatered = (!DEMO_HEALTHY && isActive) ? (_status.last_watered_at ?? null) : null;
+        const lastWatered = (!scenario && isActive) ? (_status.last_watered_at ?? null) : null;
         let nextAllowedStr = "Jetzt möglich";
-        if (lastWatered) {
+        if (scenario) {
+          nextAllowedStr = scenario.next;
+        } else if (lastWatered) {
           const last = new Date(lastWatered);
           const nextMs = last.getTime() + plant.watering_interval_hours * 3600 * 1000;
           const diffMin = Math.round((nextMs - Date.now()) / 60000);
@@ -745,14 +793,27 @@
             : "Jetzt möglich";
         }
 
-        const wetPhase = (!DEMO_HEALTHY && isActive && _status.last_wet_phase)
+        const wetPhase = scenario
+          ? scenario.lastWater
+          : (isActive && _status.last_wet_phase)
           ? new Date(_status.last_wet_phase.timestamp).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })
           : "Noch keine";
 
-        const plantAlerts = DEMO_HEALTHY ? [] : (_status.alerts || []).filter(a => a.plant_id === plant.id);
+        const plantAlerts = scenario?.alert ? [scenario.alert] : (_status.alerts || []).filter(a => a.plant_id === plant.id).map(a => a.message);
         const alertHtml = plantAlerts.length > 0
-          ? plantAlerts.map(a => `<div class="plant-card-alert">${escapeHtml(a.message).replace(/^\[.*?\]\s*/, "")}</div>`).join("")
+          ? plantAlerts.map(message => `<div class="plant-card-alert">${escapeHtml(message).replace(/^\[.*?\]\s*/, "")}</div>`).join("")
           : "";
+        const displayStatus = scenario
+          ? scenario.status
+          : (isActive ? (tankLow ? "Tank leer" : soilDry ? "Trocken" : "Feucht") : "Inaktiv");
+        const statusClass = scenario
+          ? scenario.statusClass
+          : (tankLow ? "danger" : soilDry ? "warn" : "good");
+        const actionHtml = scenario
+          ? `<button class="btn btn-small ${scenario.actionClass}" disabled>${scenario.action}</button>`
+          : isActive
+            ? `<button class="btn btn-small btn-primary" onclick="triggerPump()">Pumpe starten</button>`
+            : `<button class="btn btn-small btn-soft" onclick="activatePlant(${plant.id})">Aktivieren</button>`;
 
         return `
           <article class="plant-card ${isActive ? "active-sensor" : ""}">
@@ -782,14 +843,14 @@
             <div class="card-meta">
               <div class="mini">
                 <div class="label">Status</div>
-                <div class="value"><span class="state-tag ${soilDry || tankLow ? "warn" : "good"}">${isActive ? (tankLow ? "Tank leer" : soilDry ? "Trocken" : "Feucht") : "Inaktiv"}</span></div>
+                <div class="value"><span class="state-tag ${statusClass}">${displayStatus}</span></div>
               </div>
               <div class="mini">
                 <div class="label">Nächste Bew.</div>
                 <div class="value">${isActive ? escapeHtml(nextAllowedStr) : "-"}</div>
               </div>
               <div class="mini" ${isActive ? `style="cursor:pointer" onclick="openWetModal(${plant.id})"` : ""}>
-                <div class="label">Nassphase</div>
+                <div class="label">Letztes Wasser</div>
                 <div class="value">${escapeHtml(wetPhase)}</div>
               </div>
               <div class="mini">
@@ -801,9 +862,7 @@
             ${alertHtml}
 
             <div class="plant-card-footer">
-              ${isActive
-                ? `<button class="btn btn-small btn-primary" onclick="triggerPump()">Pumpe starten</button>`
-                : `<button class="btn btn-small btn-soft" onclick="activatePlant(${plant.id})">Aktivieren</button>`}
+              ${actionHtml}
               <button class="btn btn-small btn-ghost" onclick="editPlant(${plant.id})">Bearbeiten</button>
               <button class="btn btn-small btn-ghost" onclick="deletePlant(${plant.id})">Löschen</button>
             </div>

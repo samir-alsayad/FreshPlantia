@@ -76,8 +76,8 @@ Steigt die Bodenfeuchte (trocken → feucht), prüft die Logik: **Habe ich gerad
 
 → *Das System gießt nicht doppelt: Nach externem Wasser wartet es erst wieder das vollständige eingestellte Intervall ab.*
 
-#### Wirkungskontrolle statt blindem Vertrauen
-Nach jedem Pumpvorgang **beobachtet** das System, ob die Feuchte wirklich steigt. Bleibt der Boden 30 s nach dem Gießen weiterhin trocken, schließt es daraus: *Pumpe lief, aber es kam kein Wasser an → Tank vermutlich leer* — und löst einen **gezielten Alarm** aus. Die Pumpe wird also überwacht, nicht nur angesteuert.
+#### Wirkungskontrolle und Warnung statt blindem Vertrauen
+Nach jedem Pumpvorgang **beobachtet** das System, ob die Feuchte wirklich steigt. Bleibt der Boden 30 s nach dem Gießen weiterhin trocken, schließt es daraus: *Pumpe lief, aber es kam kein Wasser an → Tank vermutlich leer* — und warnt den Nutzer gezielt im Dashboard. Meldet der Tank-Sensor einen leeren Tank, erscheint ebenfalls eine Warnung und die Pumpe bleibt gesperrt. Die Pumpe wird also überwacht, nicht nur angesteuert.
 
 #### Mindestwartezeit plus trockene Erde statt stumpfem Timer
 Gegossen wird **nur**, wenn **alle drei** Bedingungen gleichzeitig erfüllt sind:
@@ -98,6 +98,7 @@ Die Steuerlogik ist von der Übertragung entkoppelt: Derselbe Code läuft über 
 - **Pflanzenprofile (CRUD)** — pro Pflanze eigene Schwellwerte, Intervall, Wassermenge, Tankvolumen
 - **Urlaubsrechner** — schätzt den Wasserbedarf für eine geplante Abwesenheit
 - **Live-Dashboard** mit Ampel-Status, das sich alle 2 s aktualisiert
+- **Warnungen** — leerer Tank oder ein Gießversuch ohne Feuchteanstieg werden sichtbar gemeldet; die Pumpe wird zum Schutz gesperrt
 - **Demo-Modus** — Bewässerung erst nach manueller Bestätigung (ideal für Präsentationen)
 - **Simulationsmodus** — das gesamte Dashboard läuft **ohne Hardware** (siehe unten)
 
